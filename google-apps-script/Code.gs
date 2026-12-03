@@ -91,7 +91,9 @@ function taskRow_(p,x,status) {
   ];
 }
 function clean_(v,max) {
-  return String(v == null ? "" : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").slice(0,max);
+  let s = String(v == null ? "" : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").slice(0,max);
+  if (/^[=+@]/.test(s) || /^-[^0-9]/.test(s)) s = "'" + s;
+  return s;
 }
 function database_() {
   const id = PropertiesService.getScriptProperties().getProperty("DATABASE_ID");
