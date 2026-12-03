@@ -191,7 +191,7 @@ document.addEventListener("click",function(e){
 $("sheets").onclick=function(){
  if(!ok())return;
  var endpoint=$("sheetsUrl").value.trim();
- if(!/^https:\/\/script\\.google\\.com\/macros\/s\/[\\w-]+\/exec(?:\\?.*)?$/.test(endpoint)){
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(?:\?.*)?$/.test(endpoint)){
   toast("أدخل رابط نشر Google Apps Script الصحيح");$("sheetsUrl").focus();return;
  }
  var s=state();
