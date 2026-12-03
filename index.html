@@ -89,6 +89,10 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <input id="mgr" type="tel" inputmode="tel" dir="ltr" placeholder="2189XXXXXXXX" value="218910340661">
 <div class="act">
 <button class="wa" type="button" id="send">إرسال إلى المدير عبر واتساب</button>
+<label for="sheetsUrl">رابط Google Apps Script (يُضبط مرة واحدة على كل جهاز)</label>
+<input id="sheetsUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="none">
+<button class="pri" type="button" id="sheets">حفظ التقرير في قاعدة بيانات أبابيل</button>
+<p class="hint">يُرسل التقرير إلى Google Sheets. لا يستطيع التطبيق قراءة التقارير أو عرضها؛ الاطلاع متاح للإدارة من ملف Google Sheets فقط.</p>
 <label for="repo">مستودع GitHub لاستلام التقارير (مرة واحدة فقط)</label>
 <input id="repo" dir="ltr" placeholder="username/repo-name" autocapitalize="none">
 <button class="pri" type="button" id="gh">إرسال عبر GitHub</button>
@@ -149,11 +153,11 @@ function cards(kind){
   var o={};Array.prototype.forEach.call(c.querySelectorAll("[data-f]"),function(i){o[i.dataset.f]=i.value.trim()});return o;
  });
 }
-function state(){return{name:$("name").value,date:$("date").value,area:$("area").value,tin:$("tin").value,tout:$("tout").value,notes:$("notes").value,mgr:$("mgr").value,repo:$("repo").value,done:cards("done"),stuck:cards("stuck")}}
+function state(){return{name:$("name").value,date:$("date").value,area:$("area").value,tin:$("tin").value,tout:$("tout").value,notes:$("notes").value,mgr:$("mgr").value,repo:$("repo").value,sheetsUrl:$("sheetsUrl").value,done:cards("done"),stuck:cards("stuck")}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}}
 function load(){
  var s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
- if(s){["name","date","area","tin","tout","notes","mgr","repo"].forEach(function(k){if(s[k])$(k).value=s[k]});
+ if(s){["name","date","area","tin","tout","notes","mgr","repo","sheetsUrl"].forEach(function(k){if(s[k])$(k).value=s[k]});
   (s.done||[]).forEach(function(d){addCard("done",d)});(s.stuck||[]).forEach(function(d){addCard("stuck",d)});}
  if(!$("date").value){var d=new Date();$("date").value=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
  if(!$("done").children.length)addCard("done");
@@ -184,6 +188,38 @@ $("addStuck").onclick=function(){addCard("stuck").querySelector("input").focus()
 document.addEventListener("click",function(e){
  if(e.target.classList.contains("del")&&e.target.closest(".card")){e.target.closest(".card").remove();count();save()}
 });
+$("sheets").onclick=function(){
+ if(!ok())return;
+ var endpoint=$("sheetsUrl").value.trim();
+ if(!/^https:\/\/script\\.google\\.com\/macros\/s\/[\\w-]+\/exec(?:\\?.*)?$/.test(endpoint)){
+  toast("أدخل رابط نشر Google Apps Script الصحيح");$("sheetsUrl").focus();return;
+ }
+ var s=state();
+ var payload={
+  reportId:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("r"+Date.now()+"-"+Math.random().toString(36).slice(2)),
+  submittedAt:new Date().toISOString(),
+  technician:s.name,date:s.date,area:s.area,clockIn:s.tin,clockOut:s.tout,
+  notes:s.notes,done:s.done,stuck:s.stuck,source:"Ababeel Daily Report"
+ };
+ if(!payload.done.some(function(x){return x.order||x.client||x.work}) &&
+    !payload.stuck.some(function(x){return x.order||x.client||x.work||x.need}) && !payload.notes){
+  toast("أضف عملاً أو ملاحظة قبل الإرسال");return;
+ }
+ var body=new URLSearchParams();
+ body.set("payload",JSON.stringify(payload));
+ body.set("website","");
+ $("sheets").disabled=true;$("sheets").textContent="جارٍ الإرسال...";
+ fetch(endpoint,{method:"POST",mode:"no-cors",body:body})
+ .then(function(){
+  toast("تم إرسال الطلب. يُرجى من الإدارة التأكد من ظهوره في Google Sheets");
+ })
+ .catch(function(){
+  toast("تعذر إرسال التقرير. تحقق من الاتصال ورابط Apps Script");
+ })
+ .finally(function(){
+  $("sheets").disabled=false;$("sheets").textContent="حفظ التقرير في قاعدة بيانات أبابيل";
+ });
+};
 $("send").onclick=function(){
  if(!ok())return;
  var raw=$("mgr").value.trim();
